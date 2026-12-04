@@ -1,58 +1,98 @@
-# Final de Visualizacion de la Informacion
+# Final de Visualización de la Información
+
+Trabajo final de Visualización de la Información (ITBA, segundo cuatrimestre de 2021). A partir de los datos oficiales de
+mesas escrutadas de las elecciones 2021
+([MESAS_ESCRUTADAS_Cierre.zip](https://telegramas.resultados.gob.ar/MESAS_ESCRUTADAS_Cierre.zip)) se diseñó una base
+PostgreSQL normalizada y una API JSON en Express y TypeScript para consultarlos, con dos visualizaciones de ejemplo
+hechas con D3.js y Vega-Lite.
+
+Autores: [@gbarbieripederiva](https://github.com/gbarbieripederiva), Agustín Roca
+([@AgustinRoca](https://github.com/AgustinRoca)) y [@JoacoGDR](https://github.com/JoacoGDR). Este repositorio es un fork
+de [gbarbieripederiva/final-infovis](https://github.com/gbarbieripederiva/final-infovis).
+
+**Estado:** trabajo práctico terminado, sin mantenimiento.
+
+## Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `src/index.ts` | Servidor Express: la API en `/api` y los archivos estáticos de `src/public` |
+| `src/routes/`, `src/database/` | Rutas de la API y consultas a PostgreSQL (`ts-postgres`) |
+| `src/public/` | Página de inicio y ejemplos (`examples/firstExample`, `examples/secondExample`) |
+| `openapi.yaml` | Especificación OpenAPI de la API; `npm start` la convierte en `src/public/docs/index.html` |
+| `documentation/` | Colección de Postman |
+| `initDatabase/` | Scripts para bajar los datos, levantar PostgreSQL en Docker y cargar las tablas |
+| `initDatabase/scripts/dump.zip` | `pg_dump` (PostgreSQL 13) de la base ya cargada y normalizada |
+| `base_structure_diagram.jpeg` | Diagrama de la base normalizada |
+
+## Requisitos
+
+- Node.js 16 o superior y npm
+- Docker y el cliente `psql`
+- `bash`, `wget` y `unzip` para los scripts de `initDatabase`
 
 ## Inicializar la base de datos
-Para inicializar la base de datos con nuestros scripts ingresar a la carpeta `initDatabase` y hacer una copia del archivo `envVars.example` y renombrarlo a `envVars`. El mismo contendra las siguientes opciones que se pueden editar:
+
+Dentro de `initDatabase`, copiar `envVars.example` a `envVars` y editar los valores si hace falta:
+
 ```bash
 export PGUSER=username
 export PGPASSWORD=password
 export DBNAME=postgres
 export DBPORT=5432
 ```
-Luego correr los siguientes comandos uno a uno:
+
+Luego correr, en orden:
+
 ```bash
-getData.sh
-createDockerPostgres.sh
-psql.runscript.sh ./scripts/createTables.sql
-copyDataCSV.sh
-psql.runscript.sh ./scripts/posInsertProcess.sql
+./getData.sh
+./createDockerPostgres.sh
+./psql.runscript.sh ./scripts/createTables.sql
+./copyDataCSV.sh
+./psql.runscript.sh ./scripts/posInsertProcess.sql
 ```
 
-Por ultimo cuando se desee apagar la base de datos se debe correr:
+En lugar de bajar y procesar los datos, se puede restaurar el volcado de la base ya normalizada (unos 500 MB
+descomprimido; sus tablas pertenecen al rol `username`, el valor por defecto de `PGUSER`):
+
 ```bash
-stopDockerPostgres.sh
+./createDockerPostgres.sh
+unzip scripts/dump.zip -d ..      # crea scripts/dump.sql
+./psql.runscript.sh ./scripts/dump.sql
 ```
 
-## Antes de correr
-Antes de correr la aplicacion es importante correr (dentro de la carpeta raiz del proyecto)
-```
-npm install
-```
-Para instalar las dependencias necesarias
+Para apagar la base:
 
-## Configuracion
-Para configurar la aplicacion se puede usar cualquiera de las siguientes opciones, las cuales deben agregarse en el archivo `config.env` en el directorio raiz de la aplicacion
+```bash
+./stopDockerPostgres.sh
+```
+
+## Configuración
+
+La aplicación lee `config.env` en la raíz del proyecto (ignorado por git) y, para lo que falte, `default.config.env`,
+que coincide con los valores de `envVars.example`:
+
 ```
 PORT=8080
 DB_HOST=localhost
-DB_DATABASE=infovis
-DB_USER=postgres
-DB_PASSWORD=contraseña
+DB_DATABASE=postgres
+DB_USER=username
+DB_PASSWORD=password
 DB_PORT=5432
 ```
-- PORT : configura el puerto donde arranca la aplicacion
-- DB_HOST : configura el host donde corre postgres
-- DB_DATABASE : configura el nombre de la base de datos dentro de postgres
-- DB_USER : configura el usuario de postgres
-- DB_PASSWORD : configura la contraseña de postgres
-- DB_PORT : configura el puerto de postgres
 
-## Como correrlo
+## Cómo correrlo
 
-#### Development
+En la raíz del proyecto:
+
+```bash
+npm ci
+npm run dev     # desarrollo, con nodemon
+npm start       # genera la documentación y arranca el servidor
 ```
-npm run dev
-```
-#### Produccion
-```
-npm start
-```
+
+Luego abrir `http://localhost:8080`. `npm run typecheck` verifica los tipos sin arrancar el servidor.
+
+## Licencia
+
+El repositorio no tiene licencia.
