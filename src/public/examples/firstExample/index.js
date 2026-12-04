@@ -1,5 +1,5 @@
-let agrupaciones = await d3.json(`http://localhost:8080/api/agrupaciones`);
-let jsData = await d3.json(`http://localhost:8080/api/provincias/1/cargo/3/agrupacion`);
+let agrupaciones = await d3.json(`/api/agrupaciones`);
+let jsData = await d3.json(`/api/provincias/1/cargo/3/agrupacion`);
 let values = []
 for (const d of jsData) {
     if (d.idAgrupacion != null) {
